@@ -760,9 +760,19 @@
     </main>
 
     <footer class="note" data-i18n="learnFooter">یہ صفحہ سیکھنے میں مدد کے لیے ہے — صحیح تلفظ کے لیے کسی استاد سے ضرور پوچھیں۔</footer>
+    <p style="max-width:1180px;margin:0 auto;padding:0 16px 26px;color:var(--ink-soft);font-size:.82rem;text-align:center"><a href="privacy.html" style="color:inherit">پرائیویسی پالیسی · Privacy Policy</a></p>
 
     <script src="assets/i18n.js"></script>
     <script src="assets/learn.js"></script>
+    <script>
+      /* Offline reading: register the service worker (caches the app shell
+         and surah text; audio always streams and is never cached). */
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () {});
+        });
+      }
+    </script>
   </body>
 
 </html>
