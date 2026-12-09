@@ -514,11 +514,80 @@
       }
       @media (prefers-color-scheme: dark) { .store-btn { color: #06130c; } }
 
+      /* ---------- Speak & Check ---------- */
+      .speak-types { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      .speak-types .tool-btn[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); }
+      .speak-picker-label { font-weight: 700; font-size: .95rem; margin: 0 0 8px; line-height: 1.7; }
+      .speak-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .speak-chip {
+        font: inherit; cursor: pointer; background: var(--surface-2); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; min-height: 3rem;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .speak-chip:hover { border-color: var(--emerald); }
+      .speak-chip[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); }
+      .speak-chip .quran-font { font-size: 1.5rem; line-height: 1.4; color: var(--emerald); }
+      .speak-chip .chip-read { font-size: .8rem; color: var(--ink-soft); margin-inline-start: 6px; }
+      .speak-selects { display: flex; gap: 8px; flex-wrap: wrap; }
+      .speak-selects .field { flex: 1 1 160px; }
+      .speak-selects label { font-size: .82rem; font-weight: 600; color: var(--ink-soft); line-height: 1.6; }
+      .speak-selects select {
+        font: inherit; font-size: 1rem; line-height: 1.6; color: var(--ink);
+        background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: 8px; padding: 6px 10px; width: 100%; min-height: 2.75rem;
+      }
+      .speak-target-box {
+        background: var(--surface-2); border: 1.5px solid var(--gold); border-radius: 14px;
+        padding: 16px 14px 14px; margin-top: 14px; text-align: center;
+      }
+      .speak-target { font-size: 2.6rem; line-height: 1.9; color: var(--emerald); }
+      .speak-target-meta { font-size: .88rem; color: var(--ink-soft); margin-top: 2px; line-height: 1.7; }
+      .speak-target-box .row-btns { justify-content: center; }
+      .speak-mic-row { text-align: center; margin-top: 16px; }
+      .speak-mic {
+        font: inherit; font-size: 2.4rem; cursor: pointer; width: 92px; height: 92px; border-radius: 50%;
+        background: var(--emerald); color: #fff; border: 3px solid var(--gold);
+        box-shadow: var(--shadow);
+      }
+      @media (prefers-color-scheme: dark) { .speak-mic { color: #06130c; } }
+      .speak-mic.listening { animation: micPulse 1.1s ease-in-out infinite; background: var(--danger); border-color: var(--danger); }
+      @keyframes micPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+      .speak-mic:disabled { opacity: .55; cursor: default; }
+      .speak-mic-label { font-weight: 700; margin: 8px 0 0; line-height: 1.8; }
+      .speak-result {
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px;
+        padding: 14px; margin-top: 14px;
+      }
+      .speak-heard { margin: 0 0 10px; line-height: 1.9; }
+      .speak-heard-label { font-weight: 700; }
+      .speak-heard-text { font-size: 1.15rem; color: var(--emerald); }
+      .speak-words { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+      .speak-word {
+        font-size: 1.05rem; border-radius: 10px; padding: 6px 12px; line-height: 1.7;
+        border: 1.5px solid var(--line); background: var(--surface);
+      }
+      .speak-word.ok { border-color: var(--emerald); background: var(--emerald-soft); color: var(--emerald); }
+      .speak-word.missed { border-color: var(--danger); background: none; color: var(--danger); text-decoration: line-through; }
+      .speak-word.extra { border-style: dashed; color: var(--ink-soft); }
+      .speak-verdict { font-weight: 700; margin: 0 0 4px; line-height: 1.8; }
+      .speak-verdict.good { color: var(--emerald); }
+      .speak-verdict.bad { color: var(--danger); }
+      .speak-score { margin: 0; color: var(--ink-soft); font-size: .92rem; line-height: 1.7; }
+      .speak-error {
+        background: none; border: 1.5px solid var(--danger); color: var(--danger);
+        border-radius: 14px; padding: 12px 14px; margin-top: 14px; line-height: 1.9; font-size: .92rem;
+      }
+      .speak-best { margin: 10px 0 0; color: var(--ink-soft); font-size: .9rem; line-height: 1.7; }
+
       /* English mode */
       .lang-en .section-desc, .lang-en .section-note, .lang-en .voice-note,
       .lang-en .tj-desc, .lang-en .app-desc, .lang-en .path-desc,
       .lang-en .quiz-q, .lang-en .quiz-feedback, .lang-en .quiz-score,
       .lang-en .quiz-result, .lang-en .quiz-best { text-align: left; }
+      .lang-en .speak-picker-label, .lang-en .speak-heard, .lang-en .speak-verdict,
+      .lang-en .speak-score, .lang-en .speak-best, .lang-en .speak-error,
+      .lang-en .speak-target-meta, .lang-en .speak-mic-label { text-align: left; }
+      .lang-en .speak-target-box { text-align: center; }
       .lang-en .section-title, .lang-en .sub-title { text-align: left; }
       .lang-en .tj-name, .lang-en .app-name { text-align: left; }
       .lang-en .learn-table th, .lang-en .learn-table td { text-align: center; }
@@ -650,6 +719,36 @@
           </div>
           <p class="quiz-best" id="quizBest"></p>
         </div>
+      </section>
+
+      <!-- Speak & Check -->
+      <section class="learn-section" id="speakSection">
+        <h2 class="section-title" data-i18n="speakTitle">بول کر چیک کریں</h2>
+        <p class="section-desc" data-i18n="speakDesc">اپنی پڑھائی بول کر سنائیں — صفحہ بتائے گا کہ کون سے الفاظ صحیح آئے۔</p>
+        <p class="section-note" data-i18n="speakHonest">یہ جانچ صرف الفاظ ملاتی ہے — تجوید کا فیصلہ استاد کی طرح نہیں کر سکتی۔ اصل تجوید کی جانچ کے لیے نیچے والی ایپ Tarteel استعمال کریں۔</p>
+        <div class="speak-error hidden" id="speakUnsupported" data-i18n="speakUnsupported"></div>
+        <div class="speak-types" id="speakTypeRow">
+          <button class="tool-btn" id="speakTypeLetter" type="button" aria-pressed="true" data-i18n="speakLetter">حرف</button>
+          <button class="tool-btn" id="speakTypeWord" type="button" aria-pressed="false" data-i18n="speakWord">لفظ</button>
+          <button class="tool-btn" id="speakTypeAyah" type="button" aria-pressed="false" data-i18n="speakAyah">آیت</button>
+        </div>
+        <p class="speak-picker-label" id="speakPickerLabel"></p>
+        <div id="speakPicker"></div>
+        <div class="speak-target-box">
+          <div class="speak-target quran-font" id="speakTarget"></div>
+          <div class="speak-target-meta" id="speakTargetMeta"></div>
+          <div class="row-btns">
+            <button class="tool-btn primary" id="speakHearBtn" type="button" data-i18n="speakHearFirst">پہلے سنیں</button>
+            <button class="tool-btn" id="speakRandomBtn" type="button" data-i18n="speakRandom">کوئی اور</button>
+          </div>
+        </div>
+        <div class="speak-mic-row">
+          <button class="speak-mic" id="speakMicBtn" type="button" aria-label="مائک">🎤</button>
+          <p class="speak-mic-label" id="speakMicLabel" data-i18n="speakMicTap">بولنے کے لیے مائک دبائیں</p>
+        </div>
+        <div id="speakResult" class="speak-result hidden"></div>
+        <div id="speakError" class="speak-error hidden"></div>
+        <p class="speak-best" id="speakBest"></p>
       </section>
 
       <!-- Recommended apps -->
