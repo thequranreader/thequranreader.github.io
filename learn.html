@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#073f2c" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#081f15" media="(prefers-color-scheme: dark)" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+    <link rel="apple-touch-icon" href="icon-512.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="القرآن الكريم" />
+    <meta name="application-name" content="القرآن الكريم" />
+    <title>قرآن سیکھیں — شروع سے</title>
+    <meta name="description" content="قرآن مجید شروع سے سیکھیں — حروف، حرکات، جوڑنا، تجوید کی بنیادی باتیں اور چھوٹی سورتیں، آواز کے ساتھ۔" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; line-height: 1.9; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #eef2ee;
+        --surface: #ffffff;
+        --surface-2: #e3ebe3;
+        --ink: #152219;
+        --ink-soft: #4c5d51;
+        --line: #d3ddd3;
+        --emerald: #0a5c40;
+        --emerald-deep: #073f2c;
+        --emerald-soft: #dcebe2;
+        --gold: #a97e24;
+        --gold-soft: #f3e9cf;
+        --highlight: #fdf3d0;
+        --highlight-line: #d9b64a;
+        --danger: #a33327;
+        --verse-size: 2.45rem;
+        --shadow: 0 10px 30px rgba(7, 63, 44, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b120e;
+          --surface: #131e17;
+          --surface-2: #1a291f;
+          --ink: #e9efe9;
+          --ink-soft: #a7b8ab;
+          --line: #2a3d30;
+          --emerald: #35b183;
+          --emerald-deep: #0d2c1f;
+          --emerald-soft: #1d3528;
+          --gold: #d3ab4e;
+          --gold-soft: #38300f;
+          --highlight: #3d3410;
+          --highlight-line: #a8852f;
+          --danger: #e08a7d;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .5);
+        }
+      }
+
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      button, select, input, .tab-btn, .tool-btn, .ayah, .surah-card, .parah-card { touch-action: manipulation; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Nastaliq Urdu", "IBM Plex Sans Arabic", system-ui, sans-serif;
+        line-height: 2;
+        -webkit-font-smoothing: antialiased;
+      }
+      .quran-font { font-family: "Amiri Quran", "Amiri", serif; }
+
+      /* ---------- Header ---------- */
+      header.topbar {
+        position: sticky; top: 0; z-index: 40;
+        background: linear-gradient(160deg, var(--emerald-deep), var(--emerald));
+        color: #f4f8f2;
+        box-shadow: var(--shadow);
+      }
+      @media (prefers-color-scheme: dark) {
+        header.topbar { background: linear-gradient(160deg, #081f15, #0d3a28); }
+      }
+      .topbar-inner { max-width: 1180px; margin: 0 auto; padding: 7px 14px 7px; }
+      .title-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+      h1.app-title {
+        font-family: "Amiri", serif; font-weight: 700;
+        font-size: clamp(1.35rem, 4.5vw, 1.75rem); margin: 0; line-height: 1.5; padding: 2px 0;
+      }
+      .title-sub { margin: 0; font-size: .78rem; line-height: 1.6; opacity: .85; }
+      .ornament { color: var(--gold); font-size: .85rem; letter-spacing: .3em; }
+      .controls {
+        display: flex; gap: 8px; flex-wrap: wrap; margin-top: 7px; align-items: end;
+      }
+      .field { display: flex; flex-direction: column; gap: 1px; flex: 1 1 180px; }
+      .field label { font-size: .78rem; font-weight: 600; opacity: .85; line-height: 1.5; }
+      select, input[type="search"] {
+        font: inherit; font-size: .9rem; line-height: 1.6; color: var(--ink);
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 8px; padding: 4px 10px; width: 100%; min-height: 2rem;
+      }
+      select:focus-visible, input[type="search"]:focus-visible, button:focus-visible {
+        outline: 3px solid var(--gold); outline-offset: 2px;
+      }
+      .tabs { display: flex; gap: 6px; margin-top: 7px; }
+      .tab-btn {
+        font: inherit; font-size: .88rem; line-height: 1.6; font-weight: 600; cursor: pointer;
+        border: 1px solid rgba(255,255,255,.45); color: #f4f8f2;
+        background: rgba(255,255,255,.10); border-radius: 999px; padding: 3px 14px; min-height: 1.9rem;
+      }
+      .tab-btn[aria-selected="true"] { background: #f4f8f2; color: var(--emerald-deep); border-color: #f4f8f2; }
+      @media (prefers-color-scheme: dark) {
+        .tab-btn[aria-selected="true"] { color: #081f15; }
+      }
+
+      main { max-width: 1180px; margin: 0 auto; padding: 8px 6px 40px; }
+      @media (min-width: 700px) { main { padding: 10px 10px 48px; } }
+
+      /* ---------- Continue chip ---------- */
+      .continue-chip {
+        display: none; width: 100%; text-align: right; cursor: pointer;
+        font: inherit; margin-bottom: 14px;
+        background: var(--gold-soft); color: var(--ink);
+        border: 1px solid var(--highlight-line); border-radius: 14px; padding: 12px 16px;
+      }
+      .continue-chip strong { color: var(--emerald); }
+      .continue-chip.show { display: block; }
+
+      /* ---------- Install banner (add to home screen) ---------- */
+      .install-banner {
+        display: none; position: relative;
+        background: var(--surface); border: 1.5px solid var(--gold);
+        border-radius: 14px; padding: 12px 14px; margin-bottom: 14px;
+        box-shadow: var(--shadow);
+      }
+      .install-banner.show { display: block; }
+      .install-row { display: flex; align-items: center; gap: 12px; }
+      .install-banner img {
+        width: 52px; height: 52px; border-radius: 12px; flex: 0 0 auto;
+        border: 1px solid var(--line);
+      }
+      .install-text { flex: 1 1 auto; min-width: 0; }
+      .install-text strong { display: block; font-size: .98rem; line-height: 1.7; color: var(--emerald); }
+      .install-text span { display: block; font-size: .82rem; line-height: 1.7; color: var(--ink-soft); }
+      .install-btn {
+        flex: 0 0 auto; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer;
+        background: var(--emerald); color: #fff; border: none; border-radius: 10px;
+        padding: 8px 16px; min-height: 2.75rem;
+      }
+      @media (prefers-color-scheme: dark) { .install-btn { color: #06130c; } }
+      .install-close {
+        position: absolute; top: 2px; inset-inline-end: 6px;
+        background: none; border: none; cursor: pointer; color: var(--ink-soft);
+        font-size: 1rem; line-height: 1; padding: 6px; min-height: 2rem;
+      }
+      .install-steps { display: none; margin-top: 10px; font-size: .88rem; line-height: 1.9; color: var(--ink); }
+      .install-steps.show { display: block; }
+      .install-steps ol { margin: 4px 0 0; padding-inline-start: 22px; }
+      .install-steps li { margin-bottom: 2px; }
+      @media (max-width: 640px) {
+        .install-banner { padding: 10px 12px; margin-bottom: 10px; }
+        .install-banner img { width: 46px; height: 46px; border-radius: 10px; }
+        .install-text span { display: none; }
+        .install-btn { padding: 8px 12px; font-size: .86rem; }
+      }
+
+      /* ---------- Surah / Parah list ---------- */
+      .surah-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+      .parah-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+      .parah-card {
+        display: flex; align-items: center; gap: 12px; text-align: right;
+        font: inherit; cursor: pointer; width: 100%;
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 14px; padding: 14px 14px; color: var(--ink);
+      }
+      .parah-card:hover { border-color: var(--emerald); }
+      .parah-card .p-num {
+        flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%;
+        display: grid; place-items: center; background: var(--emerald-soft);
+        color: var(--emerald); font-weight: 700; border: 1.5px solid var(--gold);
+      }
+      .parah-card .p-names { flex: 1 1 auto; min-width: 0; }
+      .parah-card .p-ar { font-family: "Amiri", serif; font-size: 1.3rem; font-weight: 700; line-height: 1.35; display: block; }
+      .parah-card .p-meta { font-size: .8rem; color: var(--ink-soft); display: block; margin-top: 2px; line-height: 1.7; }
+      .surah-card {
+        display: flex; align-items: center; gap: 12px; text-align: right;
+        font: inherit; cursor: pointer; width: 100%;
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 14px; padding: 12px 14px; color: var(--ink);
+        transition: border-color .15s ease, transform .15s ease;
+      }
+      .surah-card:hover { border-color: var(--emerald); }
+      .surah-card:active { transform: scale(.99); }
+      .num-badge {
+        flex: 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center;
+        color: var(--emerald); font-weight: 700; font-size: .95rem; position: relative;
+      }
+      .num-badge svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--gold); opacity: .75; }
+      .num-badge span { position: relative; }
+      .surah-card .names { flex: 1 1 auto; min-width: 0; }
+      .surah-card .ar-name { font-family: "Amiri", serif; font-size: 1.35rem; font-weight: 700; line-height: 1.3; }
+      .surah-card .meta { font-size: .8rem; color: var(--ink-soft); margin-top: 2px; }
+      .surah-card .play-hint { color: var(--emerald); font-size: 1.15rem; flex: 0 0 auto; }
+      .empty-note { text-align: center; color: var(--ink-soft); padding: 34px 10px; font-size: 1rem; }
+
+      /* ---------- Reader ---------- */
+      .reader { display: none; }
+      .reader.open { display: block; }
+      .reader-head {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 7px 10px 6px; margin-bottom: 8px;
+      }
+      .reader-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 7px; }
+      .tool-btn {
+        font: inherit; font-size: .84rem; line-height: 1.6; font-weight: 600; cursor: pointer;
+        background: var(--surface-2); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; min-height: 1.9rem;
+        display: inline-flex; align-items: center; gap: 5px;
+      }
+      .tool-btn.primary { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+      @media (prefers-color-scheme: dark) { .tool-btn.primary { color: #06130c; } }
+      .tool-btn[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); }
+      .tool-spacer { flex: 1 1 auto; }
+      .surah-title { text-align: center; }
+      .surah-title .frame {
+        display: inline-block; border: 1.5px solid var(--gold); border-radius: 10px;
+        padding: 3px 26px; background: var(--gold-soft);
+      }
+      .surah-title h2 { font-family: "Amiri", serif; margin: 0; font-size: clamp(1.4rem, 4.5vw, 1.9rem); line-height: 1.35; }
+      .surah-title .meta { color: var(--ink-soft); font-size: .8rem; line-height: 1.6; margin-top: 4px; margin-bottom: 2px; }
+      .basmala {
+        text-align: center; font-size: calc(var(--verse-size) * .92);
+        line-height: 2; margin: 10px 0 2px; color: var(--ink);
+      }
+      .verses {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+        padding: 30px 28px 36px;
+        font-size: var(--verse-size); line-height: 2.6; text-align: justify;
+      }
+      @media (max-width: 600px) {
+        .verses { padding: 20px 12px 26px; line-height: 2.5; border-radius: 12px; }
+      }
+      .juz-surah-head {
+        text-align: center; margin: 28px 0 10px; line-height: 1.6;
+      }
+      .juz-surah-head:first-child { margin-top: 2px; }
+      .juz-surah-head .frame {
+        display: inline-block; border: 1.5px solid var(--gold); border-radius: 10px;
+        padding: 4px 26px; background: var(--gold-soft);
+        font-family: "Amiri", serif; font-size: .62em; font-weight: 700;
+      }
+      .juz-surah-head.small .frame { font-size: .52em; opacity: .92; }
+      .ayah { cursor: pointer; border-radius: 8px; padding: 2px 1px; transition: background .2s ease; }
+      .ayah:hover { background: var(--emerald-soft); }
+      .ayah.playing { background: var(--highlight); box-shadow: 0 0 0 2px var(--highlight-line); }
+      .ayah.selected { background: var(--emerald-soft); box-shadow: 0 0 0 2px var(--emerald); }
+      .ayah.bookmarked .ayah-end { color: var(--danger); }
+      .ayah-end { color: var(--gold); font-size: .82em; white-space: nowrap; }
+      .status-box { text-align: center; padding: 40px 16px; color: var(--ink-soft); }
+      .status-box .retry {
+        font: inherit; font-weight: 600; cursor: pointer; margin-top: 12px;
+        background: var(--emerald); color: #fff; border: none; border-radius: 10px; padding: 10px 22px;
+      }
+      @media (prefers-color-scheme: dark) { .status-box .retry { color: #06130c; } }
+      .reader-nav { display: flex; gap: 8px; margin-top: 10px; }
+      .reader-nav .tool-btn { flex: 1 1 0; justify-content: center; padding: 7px; }
+      .hint { text-align: center; color: var(--ink-soft); font-size: .8rem; line-height: 1.6; margin-top: 8px; margin-bottom: 0; }
+
+      /* ---------- Bookmarks ---------- */
+      .bookmark-item {
+        display: flex; align-items: center; gap: 12px; width: 100%; text-align: right;
+        font: inherit; cursor: pointer; background: var(--surface); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px;
+      }
+      .bookmark-item .b-name { font-family: "Amiri", serif; font-size: 1.25rem; font-weight: 700; }
+      .bookmark-item .b-meta { font-size: .82rem; color: var(--ink-soft); }
+      .bookmark-item .b-del {
+        margin-inline-start: auto; flex: 0 0 auto; cursor: pointer;
+        background: none; border: 1px solid var(--line); border-radius: 8px;
+        color: var(--danger); font: inherit; font-size: .85rem; padding: 6px 12px;
+      }
+
+      /* ---------- Player ---------- */
+      .player {
+        position: fixed; inset-inline: 0; bottom: 0; z-index: 50;
+        background: var(--emerald-deep); color: #f2f7f1;
+        box-shadow: 0 -8px 28px rgba(0,0,0,.28);
+        padding: 10px 14px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        display: none;
+      }
+      .player.show { display: block; }
+      .player-inner { max-width: 1180px; margin: 0 auto; }
+      .player-top { display: flex; align-items: center; gap: 10px; }
+      .player-info { flex: 1 1 auto; min-width: 0; }
+      .player-info .p-surah { font-family: "Amiri", serif; font-size: 1.15rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .player-info .p-detail { font-size: .8rem; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .p-btn {
+        flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; cursor: pointer;
+        display: grid; place-items: center; font-size: 1.05rem;
+        background: rgba(255,255,255,.12); color: #f2f7f1; border: 1px solid rgba(255,255,255,.35);
+      }
+      .p-btn.main { width: 56px; height: 56px; font-size: 1.35rem; background: var(--gold); border-color: var(--gold); color: #241a02; }
+      .progress-track { height: 5px; border-radius: 99px; background: rgba(255,255,255,.22); margin-top: 10px; overflow: hidden; }
+      .progress-fill { height: 100%; width: 0%; background: var(--gold); border-radius: 99px; transition: width .3s ease; }
+      body.has-player main { padding-bottom: 130px; }
+
+      footer.note { max-width: 1180px; margin: 0 auto; padding: 0 16px 26px; color: var(--ink-soft); font-size: .82rem; text-align: center; }
+      .hidden { display: none !important; }
+
+      /* ---------- Touch devices: Android's 48dp tap targets ---------- */
+      @media (pointer: coarse) {
+        .tab-btn, .tool-btn, .continue-chip, .bookmark-item .b-del { min-height: 2.75rem; }
+        select, input[type="search"] { min-height: 2.75rem; }
+      }
+
+      /* ---------- Phones (Android) ---------- */
+      @media (max-width: 640px) {
+        :root { --verse-size: 1.85rem; }
+        /* Header scrolls away instead of eating half the screen */
+        header.topbar { position: static; }
+        .topbar-inner { padding: 8px 10px 10px; }
+        .title-row { align-items: center; gap: 8px; }
+        h1.app-title { font-size: 1.45rem; }
+        .title-sub, .ornament { display: none; }
+        .controls { gap: 6px; margin-top: 6px; }
+        .field { flex: 1 1 100%; }
+        select, input[type="search"] { font-size: 1rem; min-height: 2.75rem; padding: 6px 12px; }
+        .tabs { gap: 6px; margin-top: 8px; }
+        .tab-btn { flex: 1 1 0; text-align: center; min-height: 2.75rem; padding: 4px 6px; font-size: .92rem; }
+        main { padding: 8px 6px 36px; }
+        .surah-grid, .parah-grid { grid-template-columns: 1fr; gap: 8px; }
+        .surah-card { padding: 8px 12px; gap: 10px; }
+        .surah-card .ar-name { font-size: 1.22rem; }
+        .num-badge { width: 38px; height: 38px; font-size: .88rem; }
+        .parah-card { padding: 10px 12px; gap: 10px; }
+        .parah-card .p-num { width: 42px; height: 42px; }
+        .parah-card .p-ar { font-size: 1.18rem; }
+        .continue-chip { padding: 10px 12px; margin-bottom: 10px; }
+        .reader-head { padding: 8px 8px 6px; }
+        .reader-tools { gap: 6px; }
+        .tool-btn { min-height: 2.75rem; padding: 6px 12px; font-size: .9rem; }
+        /* Listen button gets its own full-width row — the easiest tap on the page */
+        #playSurahBtn { flex: 1 1 100%; justify-content: center; order: 5; min-height: 3rem; }
+        .surah-title .frame { padding: 3px 14px; max-width: 100%; }
+        .juz-surah-head .frame { padding: 4px 14px; max-width: 100%; }
+        .verses { padding: 16px 10px 24px; line-height: 2.45; }
+        .basmala { margin: 6px 0 0; }
+        .reader-nav .tool-btn { padding: 10px; }
+        .bookmark-item { padding: 10px 12px; gap: 10px; }
+        .player { padding: 8px 10px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .player-top { gap: 8px; }
+        .p-btn { width: 44px; height: 44px; }
+        .p-btn.main { width: 54px; height: 54px; }
+        .player-info .p-surah { font-size: 1.02rem; }
+        body.has-player main { padding-bottom: 124px; }
+        footer.note { padding: 0 10px 20px; }
+      }
+      @media (max-width: 380px) {
+        :root { --verse-size: 1.62rem; }
+        .p-btn { width: 40px; height: 40px; }
+        .p-btn.main { width: 48px; height: 48px; }
+        .player-info .p-detail { font-size: .74rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        * { transition: none !important; }
+      }
+      /* ---------- Top actions: Learn link + language switch ---------- */
+      .top-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+      .learn-link {
+        font: inherit; font-size: .86rem; font-weight: 700; line-height: 1.6; text-decoration: none;
+        color: #ffe9a8; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.45);
+        border-radius: 999px; padding: 3px 14px; min-height: 1.9rem; display: inline-flex; align-items: center;
+      }
+      .lang-switch { display: inline-flex; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; overflow: hidden; background: rgba(255,255,255,.10); }
+      .lang-switch button {
+        font: inherit; font-size: .84rem; font-weight: 700; line-height: 1.6; cursor: pointer;
+        background: transparent; color: #f4f8f2; border: none; padding: 3px 12px; min-height: 1.9rem;
+      }
+      .lang-switch button.active { background: #f4f8f2; color: var(--emerald-deep); }
+      @media (pointer: coarse) { .learn-link, .lang-switch button { min-height: 2.75rem; } }
+      /* ---------- English mode: left-align card text (Quran text stays RTL) ---------- */
+      .lang-en .surah-card, .lang-en .parah-card, .lang-en .bookmark-item, .lang-en .continue-chip { text-align: left; }
+      .lang-en .title-sub { text-align: left; }
+      .lang-en .install-text strong, .lang-en .install-text span { text-align: left; }
+      .lang-en .install-steps { text-align: left; }
+      .lang-en .field label { text-align: left; }
+    
+      /* ---------- Learn section ---------- */
+      .learn-section { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 16px 18px; margin-bottom: 14px; }
+      .section-title { font-size: 1.25rem; font-weight: 700; margin: 0 0 4px; color: var(--emerald); line-height: 1.7; }
+      .sub-title { font-size: 1.05rem; font-weight: 700; margin: 16px 0 8px; color: var(--ink); line-height: 1.7; }
+      .section-desc { margin: 0 0 10px; color: var(--ink-soft); font-size: .92rem; line-height: 1.8; }
+      .section-note { margin: 0 0 10px; color: var(--ink-soft); font-size: .85rem; line-height: 1.7; }
+      .voice-note { margin: 10px 0 0; color: var(--ink-soft); font-size: .8rem; line-height: 1.7; }
+      .row-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+      .done-toggle { margin-top: 14px; }
+      .hidden { display: none !important; }
+
+      /* Path */
+      .path-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+      .path-card {
+        display: block; text-decoration: none; cursor: pointer;
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px;
+        padding: 12px 14px; color: var(--ink);
+      }
+      .path-card:hover { border-color: var(--emerald); }
+      .path-card.done { border-color: var(--gold); background: var(--gold-soft); }
+      .path-num { display: block; font-weight: 700; font-size: 1rem; line-height: 1.7; color: var(--emerald); }
+      .path-desc { display: block; font-size: .86rem; color: var(--ink-soft); line-height: 1.8; margin-top: 2px; }
+      .path-done { display: block; font-size: .85rem; font-weight: 700; color: var(--gold); margin-top: 4px; min-height: 1.4em; }
+
+      /* Alphabet */
+      .letter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+      .letter-tile {
+        font: inherit; cursor: pointer; background: var(--surface-2); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 12px; padding: 10px 6px 8px;
+        display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 5.2rem;
+      }
+      .letter-tile:hover { border-color: var(--emerald); }
+      .letter-tile.playing { background: var(--highlight); border-color: var(--highlight-line); }
+      .l-glyph { font-size: 2rem; line-height: 1.4; color: var(--emerald); }
+      .l-name { font-size: .85rem; font-weight: 700; line-height: 1.6; }
+      .l-makhraj { font-size: .72rem; color: var(--ink-soft); line-height: 1.5; }
+
+      /* Tables (harakat / forms) */
+      .learn-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+      .learn-table th, .learn-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: center; line-height: 1.7; }
+      .learn-table th { background: var(--surface-2); font-size: .85rem; color: var(--ink-soft); }
+      .learn-table td.big { font-size: 1.6rem; color: var(--emerald); }
+      .ex-btn {
+        font: inherit; cursor: pointer; background: none; border: none; color: var(--emerald);
+        font-size: 1.7rem; line-height: 1.4; padding: 2px 10px; min-height: 2.75rem;
+      }
+      .sound { font-weight: 700; color: var(--ink); }
+
+      /* Joining */
+      .joined-words { display: flex; flex-wrap: wrap; gap: 8px; }
+      .word-chip {
+        font: inherit; cursor: pointer; background: var(--surface-2); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px;
+        display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 3rem;
+      }
+      .word-chip:hover { border-color: var(--emerald); }
+      .word-chip .quran-font { font-size: 1.5rem; line-height: 1.5; color: var(--emerald); }
+      .w-read { font-size: .8rem; color: var(--ink-soft); }
+
+      /* Tajweed */
+      .tajweed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+      .tajweed-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+      .tj-name { font-weight: 700; font-size: 1.05rem; color: var(--emerald); line-height: 1.7; }
+      .tj-desc { margin: 4px 0 10px; font-size: .88rem; color: var(--ink-soft); line-height: 1.9; }
+      .tj-ex {
+        font: inherit; cursor: pointer; width: 100%; text-align: center;
+        background: var(--surface); border: 1px solid var(--gold); border-radius: 10px;
+        color: var(--ink); padding: 8px 10px; min-height: 2.75rem;
+      }
+      .tj-ex .quran-font { font-size: 1.4rem; color: var(--emerald); }
+      .tj-ex-label { font-size: .8rem; color: var(--ink-soft); }
+
+      /* Short surahs */
+      .short-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+      .short-card {
+        font: inherit; cursor: pointer; background: var(--surface-2); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 3rem;
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+      }
+      .short-card:hover { border-color: var(--emerald); }
+      .s-ar { font-size: 1.25rem; font-weight: 700; color: var(--emerald); line-height: 1.5; }
+      .s-meta { font-size: .78rem; color: var(--ink-soft); line-height: 1.6; }
+      .practice-panel { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+      .practice-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; margin-bottom: 8px; }
+      .practice-head h3 { margin: 0; font-size: 1.3rem; color: var(--emerald); }
+      .practice-head .row-btns { margin-top: 0; }
+      a.tool-btn { text-decoration: none; }
+
+      /* Quiz */
+      .quiz-modes { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      .quiz-modes .tool-btn[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); }
+      .quiz-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+      .quiz-q { font-weight: 700; margin: 0 0 10px; line-height: 1.8; }
+      .quiz-display { text-align: center; margin-bottom: 12px; min-height: 3.4rem; display: flex; align-items: center; justify-content: center; }
+      .quiz-big { font-size: 3.2rem; line-height: 1.3; color: var(--emerald); }
+      .quiz-hear {
+        font: inherit; font-size: 1.8rem; cursor: pointer; width: 64px; height: 64px; border-radius: 50%;
+        background: var(--emerald); color: #fff; border: none;
+      }
+      .quiz-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+      .quiz-opt {
+        font: inherit; font-size: 1.25rem; font-weight: 700; cursor: pointer; min-height: 3.2rem;
+        background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px;
+      }
+      .quiz-opt:disabled { opacity: .75; cursor: default; }
+      .quiz-feedback { min-height: 1.8em; font-weight: 700; margin: 10px 0 0; line-height: 1.8; }
+      .quiz-feedback.good { color: var(--emerald); }
+      .quiz-feedback.bad { color: var(--danger); }
+      .quiz-score, .quiz-result, .quiz-best { margin: 4px 0 0; color: var(--ink-soft); font-size: .9rem; line-height: 1.7; }
+
+      /* Apps */
+      .apps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+      .app-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+      .app-name { font-weight: 700; font-size: 1rem; line-height: 1.7; color: var(--ink); }
+      .app-free { font-size: .75rem; font-weight: 700; color: var(--emerald); background: var(--emerald-soft); border-radius: 99px; padding: 1px 8px; }
+      .app-desc { margin: 4px 0 10px; font-size: .88rem; color: var(--ink-soft); line-height: 1.9; }
+      .app-links { display: flex; gap: 8px; flex-wrap: wrap; }
+      .store-btn {
+        font: inherit; font-size: .85rem; font-weight: 700; text-decoration: none; cursor: pointer;
+        background: var(--emerald); color: #fff; border-radius: 8px; padding: 8px 14px; min-height: 2.75rem;
+        display: inline-flex; align-items: center;
+      }
+      @media (prefers-color-scheme: dark) { .store-btn { color: #06130c; } }
+
+      /* English mode */
+      .lang-en .section-desc, .lang-en .section-note, .lang-en .voice-note,
+      .lang-en .tj-desc, .lang-en .app-desc, .lang-en .path-desc,
+      .lang-en .quiz-q, .lang-en .quiz-feedback, .lang-en .quiz-score,
+      .lang-en .quiz-result, .lang-en .quiz-best { text-align: left; }
+      .lang-en .section-title, .lang-en .sub-title { text-align: left; }
+      .lang-en .tj-name, .lang-en .app-name { text-align: left; }
+      .lang-en .learn-table th, .lang-en .learn-table td { text-align: center; }
+
+      @media (max-width: 640px) {
+        .learn-section { padding: 12px 12px 14px; }
+        .letter-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        .letter-tile { min-height: 4.8rem; padding: 8px 4px 6px; }
+        .l-glyph { font-size: 1.7rem; }
+        .path-grid, .tajweed-grid, .apps-grid { grid-template-columns: 1fr; }
+        .short-grid { grid-template-columns: repeat(2, 1fr); }
+        .quiz-big { font-size: 2.6rem; }
+      }
+    </style>
+  </head>
+<body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="top-actions">
+          <a class="learn-link" href="index.html" data-i18n="navReader">واپس پڑھیں</a>
+          <div class="lang-switch" data-lang-switch></div>
+        </div>
+        <div class="title-row">
+          <h1 class="app-title">قرآن سیکھیں</h1>
+          <span class="ornament" aria-hidden="true">✦ ✦ ✦</span>
+        </div>
+        <p class="title-sub" data-i18n="learnSub">حروف سے لے کر چھوٹی سورتوں تک — آواز کے ساتھ قدم بہ قدم سیکھیں۔</p>
+      </div>
+    </header>
+
+    <main>
+      <!-- Learning path -->
+      <section class="learn-section" id="pathSection">
+        <h2 class="section-title" data-i18n="pathTitle">سیکھنے کا راستہ</h2>
+        <div class="path-grid" id="pathGrid"></div>
+      </section>
+
+      <!-- Step 1: Alphabet -->
+      <section class="learn-section" id="step1">
+        <h2 class="section-title" data-i18n="step1Title">۱۔ حروف تہجی</h2>
+        <p class="section-desc" data-i18n="step1Desc">۲۹ حروف — ہر حرف پر ٹیپ کریں اور اس کی آواز سنیں۔</p>
+        <p class="section-note" data-i18n="alphabetNote">حروف دائیں سے بائیں پڑھے جاتے ہیں — الف سے شروع کریں۔</p>
+        <div class="letter-grid" id="letterGrid"></div>
+        <div class="row-btns">
+          <button class="tool-btn primary" id="playAllBtn" type="button" data-i18n="playAll">سب سنائیں</button>
+          <button class="tool-btn" id="stopAllBtn" type="button" data-i18n="stopWord">روکیں</button>
+        </div>
+        <p class="voice-note" data-i18n="voiceNote">آواز آپ کے فون کی عربی آواز ہے، کسی قاری کی ریکارڈنگ نہیں۔</p>
+        <button class="tool-btn done-toggle" type="button" data-step-toggle="s1" data-i18n="markDone">مکمل نشان لگائیں</button>
+      </section>
+
+      <!-- Step 2: Harakat -->
+      <section class="learn-section" id="step2">
+        <h2 class="section-title" data-i18n="step2Title">۲۔ حرکات</h2>
+        <p class="section-desc" data-i18n="step2Desc">زبر، زیر، پیش اور جزم — حرف کے ساتھ مل کر آواز کیسے بدلتی ہے۔</p>
+        <table class="learn-table">
+          <thead>
+            <tr><th data-i18n="colExample">مثال</th><th data-i18n="colName">نام</th><th data-i18n="colSound">آواز</th></tr>
+          </thead>
+          <tbody id="harakatBody"></tbody>
+        </table>
+        <p class="voice-note" data-i18n="tapToHear">سننے کے لیے ٹیپ کریں</p>
+        <button class="tool-btn done-toggle" type="button" data-step-toggle="s2" data-i18n="markDone">مکمل نشان لگائیں</button>
+      </section>
+
+      <!-- Step 3: Joining -->
+      <section class="learn-section" id="step3">
+        <h2 class="section-title" data-i18n="step3Title">۳۔ حروف جوڑنا</h2>
+        <p class="section-desc" data-i18n="step3Desc">حروف آپس میں کیسے ملتے ہیں، اور ہر حرف کی الگ الگ شکلیں۔</p>
+        <h3 class="sub-title" data-i18n="formsTitle">حرف کی شکلیں</h3>
+        <table class="learn-table">
+          <thead>
+            <tr><th data-i18n="formIsolated">اکیلا</th><th data-i18n="formStart">شروع میں</th><th data-i18n="formMiddle">درمیان میں</th><th data-i18n="formEnd">آخر میں</th></tr>
+          </thead>
+          <tbody id="formsBody"></tbody>
+        </table>
+        <h3 class="sub-title" data-i18n="joiningExamples">جوڑ کر پڑھیں</h3>
+        <div class="joined-words" id="joinedWords"></div>
+        <p class="voice-note" data-i18n="tapToHear">سننے کے لیے ٹیپ کریں</p>
+        <button class="tool-btn done-toggle" type="button" data-step-toggle="s3" data-i18n="markDone">مکمل نشان لگائیں</button>
+      </section>
+
+      <!-- Step 4: Tajweed -->
+      <section class="learn-section" id="step4">
+        <h2 class="section-title" data-i18n="step4Title">۴۔ تجوید کی بنیادی باتیں</h2>
+        <p class="section-desc" data-i18n="step4Desc">لمبا کرنا، ناک سے آواز اور رکنا — آسان الفاظ میں۔</p>
+        <div class="tajweed-grid" id="tajweedGrid"></div>
+        <p class="voice-note" data-i18n="tajweedTry">سننے کے لیے مثال پر ٹیپ کریں</p>
+        <button class="tool-btn done-toggle" type="button" data-step-toggle="s4" data-i18n="markDone">مکمل نشان لگائیں</button>
+      </section>
+
+      <!-- Step 5: Short surahs -->
+      <section class="learn-section" id="step5">
+        <h2 class="section-title" data-i18n="step5Title">۵۔ چھوٹی سورتیں</h2>
+        <p class="section-desc" data-i18n="step5Desc">چھوٹی سورتوں سے پڑھنا شروع کریں — سنیں اور ساتھ ساتھ پڑھیں۔</p>
+        <p class="section-note" data-i18n="surahPractice">مشق کے لیے سورہ منتخب کریں</p>
+        <div class="short-grid" id="shortSurahGrid"></div>
+        <div id="practicePanel" class="practice-panel hidden">
+          <div class="practice-head">
+            <h3 id="practiceTitle" class="quran-font"></h3>
+            <div class="row-btns">
+              <button class="tool-btn primary" id="practicePlayBtn" type="button" data-i18n="listenSurahBtn">پوری سورہ سنیں</button>
+              <a class="tool-btn" id="openReaderLink" href="index.html" data-i18n="openInReader">ریڈر میں کھولیں</a>
+            </div>
+          </div>
+          <div id="practiceBody"></div>
+        </div>
+        <button class="tool-btn done-toggle" type="button" data-step-toggle="s5" data-i18n="markDone">مکمل نشان لگائیں</button>
+      </section>
+
+      <!-- Quiz -->
+      <section class="learn-section" id="quizSection">
+        <h2 class="section-title" data-i18n="quizTitle">مشق اور کوئز</h2>
+        <p class="section-desc" data-i18n="quizDesc">جو سیکھا ہے اسے پرکھیں — سنیں یا دیکھیں اور صحیح جواب چنیں۔</p>
+        <div class="quiz-modes">
+          <button class="tool-btn" id="quizModeListen" type="button" aria-pressed="true" data-i18n="quizListen">سن کر بتائیں</button>
+          <button class="tool-btn" id="quizModeSee" type="button" aria-pressed="false" data-i18n="quizSee">دیکھ کر بتائیں</button>
+        </div>
+        <div class="quiz-box">
+          <p class="quiz-q" id="quizQ"></p>
+          <div class="quiz-display" id="quizDisplay"></div>
+          <div class="quiz-opts" id="quizOpts"></div>
+          <p class="quiz-feedback" id="quizFeedback"></p>
+          <p class="quiz-score" id="quizScore"></p>
+          <p class="quiz-result" id="quizResult"></p>
+          <div class="row-btns">
+            <button class="tool-btn primary hidden" id="quizNextBtn" type="button" data-i18n="quizNext">اگلا سوال</button>
+            <button class="tool-btn primary hidden" id="quizNewBtn" type="button" data-i18n="quizNew">نیا کوئز</button>
+          </div>
+          <p class="quiz-best" id="quizBest"></p>
+        </div>
+      </section>
+
+      <!-- Recommended apps -->
+      <section class="learn-section" id="appsSection">
+        <h2 class="section-title" data-i18n="appsTitle">فون کے لیے تجویز کردہ ایپس</h2>
+        <p class="section-desc" data-i18n="appsNote">یہ ایپس دوسروں کی بنائی ہوئی ہیں — مزید سیکھنے اور مشق کے لیے اپنے فون پر ڈاؤن لوڈ کریں۔</p>
+        <div class="apps-grid" id="appsGrid"></div>
+      </section>
+    </main>
+
+    <footer class="note" data-i18n="learnFooter">یہ صفحہ سیکھنے میں مدد کے لیے ہے — صحیح تلفظ کے لیے کسی استاد سے ضرور پوچھیں۔</footer>
+
+    <script src="assets/i18n.js"></script>
+    <script src="assets/learn.js"></script>
+  </body>
+
+</html>
