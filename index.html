@@ -482,6 +482,7 @@
     </main>
 
     <footer class="note" data-i18n="footerNote">قرآنی متن عثمانی رسم الخط میں ہے اور تلاوت ہر آیت کی الگ الگ ہے۔ آپ کے نشانات اور آخری پڑھی ہوئی جگہ صرف اسی وزٹ کے دوران محفوظ رہتے ہیں۔</footer>
+    <p style="max-width:1180px;margin:0 auto;padding:0 16px 26px;color:var(--ink-soft);font-size:.82rem;text-align:center"><a href="privacy.html" style="color:inherit">پرائیویسی پالیسی · Privacy Policy</a></p>
 
     <!-- المشغّل -->
     <div class="player" id="player" role="region" data-i18n-aria="playerAria">
@@ -1197,5 +1198,14 @@
       })();
     </script>
     <script src="assets/install.js"></script>
+    <script>
+      /* Offline reading: register the service worker (caches the app shell
+         and surah text; audio always streams and is never cached). */
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () {});
+        });
+      }
+    </script>
   </body>
 </html>
