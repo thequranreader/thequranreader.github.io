@@ -491,6 +491,419 @@
     if (el) el.textContent = T("bestScore") + ": " + QL.fmtNum(getBest()) + "/" + QL.fmtNum(quiz.total);
   }
 
+  /* ---------- Speak & Check ----------
+     The learner picks a letter, a joined word, or an ayah, hears it
+     first, then speaks into the mic. Web Speech API (ar-SA) returns
+     a transcript; we compare it word by word against the target
+     after normalising Arabic (diacritics, alef forms, teh marbuta).
+     This checks the WORDS said — it cannot judge tajweed like a
+     teacher, and the UI says so honestly in both languages.
+     Live mic recognition cannot be tested headless; the compare
+     logic is exposed on window.__QURAN_SPEAK_TEST for testing. */
+  var SPEAK_BEST_KEY = "quran-speak-best";
+  var AR_NAMES = {
+    "ا": "ألف", "ب": "باء", "ت": "تاء", "ث": "ثاء", "ج": "جيم",
+    "ح": "حاء", "خ": "خاء", "د": "دال", "ذ": "ذال", "ر": "راء",
+    "ز": "زاي", "س": "سين", "ش": "شين", "ص": "صاد", "ض": "ضاد",
+    "ط": "طاء", "ظ": "ظاء", "ع": "عين", "غ": "غين", "ف": "فاء",
+    "ق": "قاف", "ك": "كاف", "ل": "لام", "م": "ميم", "ن": "نون",
+    "و": "واو", "ه": "هاء", "ء": "همزة", "ي": "ياء"
+  };
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+  function normalizeArabic(s) {
+    return String(s || "")
+      /* strip harakat, shadda, sukoon, maddah, tatweel, superscript alef
+         and Quranic annotation marks (U+06D6–U+06ED) */
+      .replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ة/g, "ه")
+      .replace(/ى/g, "ي")
+      .replace(/ؤ/g, "و")
+      .replace(/ئ/g, "ي")
+      .replace(/[.,!؟،؛:()«»""''…\-﴾﴿]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  function splitWords(s) {
+    var n = normalizeArabic(s);
+    return n ? n.split(" ") : [];
+  }
+  function compareWords(targetText, heardText) {
+    var rawTargets = String(targetText || "").split(/\s+/).filter(Boolean);
+    var targets = splitWords(targetText);
+    var heard = splitWords(heardText);
+    var used = heard.map(function () { return false; });
+    var words = [];
+    var matched = 0;
+    targets.forEach(function (tw, idx) {
+      var ok = false;
+      var accept = [tw];
+      if (tw.length === 1 && AR_NAMES[tw]) accept.push(normalizeArabic(AR_NAMES[tw]));
+      for (var i = 0; i < heard.length; i++) {
+        if (!used[i] && accept.indexOf(heard[i]) !== -1) { used[i] = true; ok = true; break; }
+      }
+      if (ok) matched++;
+      words.push({ w: rawTargets[idx] || tw, ok: ok });
+    });
+    var extras = [];
+    heard.forEach(function (hw, i) { if (!used[i]) extras.push(hw); });
+    return { total: targets.length, matched: matched, words: words, extras: extras, heard: heardText || "" };
+  }
+
+  var speakState = {
+    type: "letter", letter: 0, word: 0, surah: 112, ayah: 1,
+    ayahText: "", ayahCache: {}, lastResult: null, listening: false
+  };
+  var speakLoading = 0;
+  var sAudio = new Audio();
+  var recog = null;
+
+  function loadSpeakAyah(num, cb) {
+    var cached = speakState.ayahCache[num];
+    if (cached) { cb(cached); return; }
+    if (speakLoading === num) {
+      var prev = pendingText[num];
+      pendingText[num] = function (ayahs) { if (prev) prev(ayahs); cb(ayahs); };
+      return;
+    }
+    speakLoading = num;
+    pendingText[num] = function (ayahs) {
+      speakState.ayahCache[num] = ayahs;
+      speakLoading = 0;
+      cb(ayahs);
+    };
+    var sc = document.createElement("script");
+    sc.src = "assets/surah-" + num + ".js";
+    sc.onerror = function () { delete pendingText[num]; speakLoading = 0; cb(null); };
+    document.head.appendChild(sc);
+  }
+
+  function speakTargetText() {
+    if (speakState.type === "letter") return LETTERS[speakState.letter].g;
+    if (speakState.type === "word") return JOINED[speakState.word].w;
+    return speakState.ayahText || "";
+  }
+  function speakTargetMeta() {
+    if (speakState.type === "letter") {
+      var L = LETTERS[speakState.letter];
+      return letterName(L) + " • " + T("makhraj") + ": " + makhrajLabel(L.m);
+    }
+    if (speakState.type === "word") return QL && QL.get() === "en" ? JOINED[speakState.word].en : JOINED[speakState.word].ur;
+    var meta = null;
+    SHORT_SURAHS.forEach(function (s) { if (s[0] === speakState.surah) meta = s; });
+    return (QL ? QL.surahName(speakState.surah, meta[1]) : "سورہ " + meta[1]) + " • " + T("ayahWord") + " " + (QL ? QL.fmtNum(speakState.ayah) : speakState.ayah);
+  }
+
+  function renderSpeakPicker() {
+    var picker = $("speakPicker");
+    if (!picker) return;
+    picker.innerHTML = "";
+    if (speakState.type === "letter") {
+      var grid = document.createElement("div");
+      grid.className = "speak-chips";
+      LETTERS.forEach(function (L, i) {
+        var b = document.createElement("button");
+        b.className = "speak-chip";
+        b.type = "button";
+        b.setAttribute("aria-pressed", speakState.letter === i ? "true" : "false");
+        b.innerHTML = '<span class="quran-font">' + esc(L.g) + '</span><span class="chip-read">' + esc(letterName(L)) + '</span>';
+        b.addEventListener("click", function () {
+          speakState.letter = i;
+          speakState.lastResult = null;
+          renderSpeak();
+        });
+        grid.appendChild(b);
+      });
+      picker.appendChild(grid);
+    } else if (speakState.type === "word") {
+      var wgrid = document.createElement("div");
+      wgrid.className = "speak-chips";
+      JOINED.forEach(function (j, i) {
+        var b = document.createElement("button");
+        b.className = "speak-chip";
+        b.type = "button";
+        b.setAttribute("aria-pressed", speakState.word === i ? "true" : "false");
+        b.innerHTML = '<span class="quran-font">' + esc(j.w) + '</span><span class="chip-read" dir="ltr">' + esc(QL && QL.get() === "en" ? j.en : j.ur) + '</span>';
+        b.addEventListener("click", function () {
+          speakState.word = i;
+          speakState.lastResult = null;
+          renderSpeak();
+        });
+        wgrid.appendChild(b);
+      });
+      picker.appendChild(wgrid);
+    } else {
+      var wrap = document.createElement("div");
+      wrap.className = "speak-selects";
+      var f1 = document.createElement("div");
+      f1.className = "field";
+      var l1 = document.createElement("label");
+      l1.textContent = T("speakSurahLabel");
+      var selS = document.createElement("select");
+      selS.id = "speakSurahSel";
+      SHORT_SURAHS.forEach(function (s) {
+        var o = document.createElement("option");
+        o.value = s[0];
+        o.textContent = QL ? QL.surahName(s[0], s[1]) : "سورہ " + s[1];
+        selS.appendChild(o);
+      });
+      selS.value = String(speakState.surah);
+      selS.addEventListener("change", function () {
+        speakState.surah = +selS.value;
+        speakState.ayah = 1;
+        speakState.ayahText = "";
+        speakState.lastResult = null;
+        loadSpeakAyah(speakState.surah, function (ayahs) {
+          if (ayahs && ayahs.length) speakState.ayahText = ayahs[0];
+          renderSpeak();
+        });
+        renderSpeak();
+      });
+      f1.appendChild(l1);
+      f1.appendChild(selS);
+      var f2 = document.createElement("div");
+      f2.className = "field";
+      var l2 = document.createElement("label");
+      l2.textContent = T("speakAyahLabel");
+      var selA = document.createElement("select");
+      selA.id = "speakAyahSel";
+      var cached = speakState.ayahCache[speakState.surah];
+      if (cached && cached.length) {
+        for (var n = 1; n <= cached.length; n++) {
+          var o2 = document.createElement("option");
+          o2.value = n;
+          o2.textContent = QL ? QL.fmtNum(n) : String(n);
+          selA.appendChild(o2);
+        }
+        selA.value = String(speakState.ayah);
+      } else {
+        var o3 = document.createElement("option");
+        o3.value = "1";
+        o3.textContent = "…";
+        selA.appendChild(o3);
+        loadSpeakAyah(speakState.surah, function (ayahs) {
+          if (ayahs && ayahs.length) speakState.ayahText = ayahs[speakState.ayah - 1] || "";
+          renderSpeak();
+        });
+      }
+      selA.addEventListener("change", function () {
+        speakState.ayah = +selA.value;
+        var c = speakState.ayahCache[speakState.surah];
+        speakState.ayahText = c ? (c[speakState.ayah - 1] || "") : "";
+        speakState.lastResult = null;
+        renderSpeak();
+      });
+      f2.appendChild(l2);
+      f2.appendChild(selA);
+      wrap.appendChild(f1);
+      wrap.appendChild(f2);
+      picker.appendChild(wrap);
+    }
+  }
+
+  function renderSpeakTarget() {
+    var box = $("speakTarget");
+    var meta = $("speakTargetMeta");
+    if (!box || !meta) return;
+    if (speakState.type === "ayah" && !speakState.ayahText) {
+      box.textContent = "…";
+      meta.textContent = T("loadingWord");
+      return;
+    }
+    box.textContent = speakTargetText();
+    var kind = speakState.type === "letter" ? T("speakTargetLetter") : speakState.type === "word" ? T("speakTargetWord") : T("speakTargetAyah");
+    meta.textContent = kind + " — " + speakTargetMeta();
+  }
+
+  function renderSpeakBest() {
+    var el = $("speakBest");
+    if (!el) return;
+    var b = getSpeakBest()[speakState.type];
+    if (b && b.tries > 0) {
+      el.textContent = T("speakBest") + ": " + (QL ? QL.fmtNum(Math.round(b.best * 100)) : Math.round(b.best * 100)) + "%";
+    } else el.textContent = "";
+  }
+
+  function renderSpeak() {
+    var supported = !!SR;
+    var unsup = $("speakUnsupported");
+    if (unsup) unsup.classList.toggle("hidden", supported);
+    var mic = $("speakMicBtn");
+    if (mic) mic.disabled = !supported;
+    ["letter", "word", "ayah"].forEach(function (t) {
+      var b = $("speakType" + t.charAt(0).toUpperCase() + t.slice(1));
+      if (b) b.setAttribute("aria-pressed", speakState.type === t ? "true" : "false");
+    });
+    var label = $("speakPickerLabel");
+    if (label) label.textContent = T(speakState.type === "letter" ? "speakPickLetter" : speakState.type === "word" ? "speakPickWord" : "speakPickAyah");
+    renderSpeakPicker();
+    renderSpeakTarget();
+    renderSpeakBest();
+    if (speakState.lastResult) renderSpeakResult(speakState.lastResult);
+    else { var rb = $("speakResult"); if (rb) rb.classList.add("hidden"); }
+    if (!speakState.listening) { var ml = $("speakMicLabel"); if (ml) ml.textContent = T("speakMicTap"); }
+  }
+
+  function setSpeakType(t) {
+    if (speakState.type === t) return;
+    speakState.type = t;
+    speakState.lastResult = null;
+    if (t === "ayah" && !speakState.ayahCache[speakState.surah]) {
+      loadSpeakAyah(speakState.surah, function (ayahs) {
+        if (ayahs && ayahs.length) speakState.ayahText = ayahs[speakState.ayah - 1] || "";
+        renderSpeak();
+      });
+    }
+    renderSpeak();
+  }
+
+  function speakHearFirst() {
+    if (speakState.type === "letter") speak(LETTERS[speakState.letter].g + "َ");
+    else if (speakState.type === "word") speak(JOINED[speakState.word].w);
+    else if (speakState.ayahText) {
+      try { sAudio.pause(); } catch (e) {}
+      sAudio.src = ayahAudioUrl(speakState.surah, speakState.ayah);
+      sAudio.play().catch(function () {});
+    }
+  }
+
+  function speakRandom() {
+    if (speakState.type === "letter") speakState.letter = Math.floor(Math.random() * LETTERS.length);
+    else if (speakState.type === "word") speakState.word = Math.floor(Math.random() * JOINED.length);
+    else {
+      var s = SHORT_SURAHS[Math.floor(Math.random() * SHORT_SURAHS.length)];
+      speakState.surah = s[0];
+      var cached = speakState.ayahCache[s[0]];
+      if (cached && cached.length) {
+        speakState.ayah = 1 + Math.floor(Math.random() * cached.length);
+        speakState.ayahText = cached[speakState.ayah - 1];
+      } else {
+        speakState.ayah = 1;
+        speakState.ayahText = "";
+        loadSpeakAyah(s[0], function (ayahs) {
+          if (ayahs && ayahs.length) {
+            speakState.ayah = 1 + Math.floor(Math.random() * ayahs.length);
+            speakState.ayahText = ayahs[speakState.ayah - 1];
+          }
+          renderSpeak();
+        });
+      }
+    }
+    speakState.lastResult = null;
+    renderSpeak();
+  }
+
+  function getSpeakBest() {
+    try { return JSON.parse(localStorage.getItem(SPEAK_BEST_KEY) || "{}"); } catch (e) { return {}; }
+  }
+  function recordSpeakBest(pct) {
+    var b = getSpeakBest();
+    var cur = b[speakState.type] || { best: 0, tries: 0 };
+    cur.tries += 1;
+    if (pct > cur.best) cur.best = pct;
+    b[speakState.type] = cur;
+    try { localStorage.setItem(SPEAK_BEST_KEY, JSON.stringify(b)); } catch (e) {}
+  }
+
+  function showSpeakError(key) {
+    var el = $("speakError");
+    if (!el) return;
+    el.textContent = T(key);
+    el.classList.remove("hidden");
+  }
+  function hideSpeakError() {
+    var el = $("speakError");
+    if (el) el.classList.add("hidden");
+  }
+  function setMicListening(on) {
+    speakState.listening = on;
+    var btn = $("speakMicBtn");
+    if (btn) btn.classList.toggle("listening", on);
+    var label = $("speakMicLabel");
+    if (label) label.textContent = T(on ? "speakListening" : "speakMicTap");
+  }
+
+  function showResult(target, transcript) {
+    var cmp = compareWords(target, transcript || "");
+    var pct = cmp.total ? cmp.matched / cmp.total : 0;
+    speakState.lastResult = { target: target, transcript: transcript || "", cmp: cmp, pct: pct };
+    renderSpeakResult(speakState.lastResult);
+    if (transcript && cmp.total) recordSpeakBest(pct);
+    renderSpeakBest();
+  }
+
+  function renderSpeakResult(r) {
+    var box = $("speakResult");
+    if (!box) return;
+    box.classList.remove("hidden");
+    if (!r.transcript) {
+      box.innerHTML =
+        '<p class="speak-verdict bad">' + esc(T("speakNothingHeard")) + '</p>' +
+        '<div class="row-btns"><button class="tool-btn primary" id="speakRetryBtn" type="button">' + esc(T("speakTryAgain")) + '</button></div>';
+    } else {
+      var chips = r.cmp.words.map(function (w) {
+        return '<span class="speak-word ' + (w.ok ? "ok" : "missed") + ' quran-font">' + esc(w.w) + (w.ok ? " ✓" : " ✗") + '</span>';
+      }).join("");
+      r.cmp.extras.forEach(function (x) {
+        chips += '<span class="speak-word extra quran-font">' + esc(x) + '</span>';
+      });
+      var verdict = r.pct === 1 ? T("speakAllCorrect") : r.pct > 0 ? T("speakSomeCorrect") : T("speakNoneCorrect");
+      var vcls = r.pct === 1 ? " good" : r.pct === 0 ? " bad" : "";
+      box.innerHTML =
+        '<p class="speak-heard"><span class="speak-heard-label">' + esc(T("speakYouSaid")) + '</span> <span class="speak-heard-text quran-font">' + esc(r.transcript) + '</span></p>' +
+        '<div class="speak-words">' + chips + '</div>' +
+        '<p class="speak-verdict' + vcls + '">' + esc(verdict) + '</p>' +
+        '<p class="speak-score">' + esc(T("speakScore")) + ': ' + esc(QL ? QL.fmtNum(r.cmp.matched) : r.cmp.matched) + ' / ' + esc(QL ? QL.fmtNum(r.cmp.total) : r.cmp.total) + '</p>' +
+        '<div class="row-btns"><button class="tool-btn primary" id="speakRetryBtn" type="button">' + esc(T("speakTryAgain")) + '</button></div>';
+    }
+    var rb = $("speakRetryBtn");
+    if (rb) rb.addEventListener("click", startSpeakCheck);
+  }
+
+  function startSpeakCheck() {
+    if (!SR) return;
+    if (speakState.listening) { try { recog && recog.stop(); } catch (e) {} return; }
+    if (speakState.type === "ayah" && !speakState.ayahText) return;
+    hideSpeakError();
+    stopSpeak();
+    try { sAudio.pause(); } catch (e) {}
+    var target = speakTargetText();
+    try {
+      recog = new SR();
+    } catch (e) { showSpeakError("speakError"); return; }
+    recog.lang = "ar-SA";
+    recog.interimResults = false;
+    recog.maxAlternatives = 5;
+    recog.continuous = false;
+    recog.onresult = function (ev) {
+      var alts = ev.results[0];
+      var best = null, bestScore = -1;
+      for (var i = 0; i < alts.length; i++) {
+        var tr = alts[i].transcript || "";
+        var cmp = compareWords(target, tr);
+        var sc = cmp.total ? cmp.matched / cmp.total : 0;
+        if (sc > bestScore) { bestScore = sc; best = tr; }
+      }
+      showResult(target, best || "");
+    };
+    recog.onerror = function (ev) {
+      var err = (ev && ev.error) || "";
+      if (err === "not-allowed" || err === "service-not-allowed") showSpeakError("speakMicDenied");
+      else if (err === "no-speech") showSpeakError("speakNoSpeech");
+      else if (err === "network") showSpeakError("speakNeedNet");
+      else showSpeakError("speakError");
+    };
+    recog.onend = function () { setMicListening(false); };
+    try {
+      setMicListening(true);
+      recog.start();
+    } catch (e) {
+      setMicListening(false);
+      showSpeakError("speakError");
+    }
+  }
+
   /* ---------- Recommended apps ---------- */
   function renderApps() {
     var grid = $("appsGrid");
@@ -520,6 +933,7 @@
     renderShortSurahs();
     renderApps();
     renderBest();
+    renderSpeak();
     if (quiz.qi > 0 && quiz.qi <= quiz.total) {
       $("quizScore").textContent = T("quizScore") + ": " + QL.fmtNum(quiz.score) + "/" + QL.fmtNum(quiz.total);
       $("quizQ").textContent = T("quizQof") + " " + QL.fmtNum(quiz.qi) + " " + T("ofWord") + " " + QL.fmtNum(quiz.total) + " — " + (quiz.mode === "listen" ? T("quizListenQ") : T("quizSeeQ"));
@@ -544,6 +958,12 @@
   $("quizModeSee").addEventListener("click", function () { newQuiz("see"); });
   $("quizNextBtn").addEventListener("click", nextQuestion);
   $("quizNewBtn").addEventListener("click", function () { newQuiz(quiz.mode); });
+  $("speakTypeLetter").addEventListener("click", function () { setSpeakType("letter"); });
+  $("speakTypeWord").addEventListener("click", function () { setSpeakType("word"); });
+  $("speakTypeAyah").addEventListener("click", function () { setSpeakType("ayah"); });
+  $("speakHearBtn").addEventListener("click", speakHearFirst);
+  $("speakRandomBtn").addEventListener("click", speakRandom);
+  $("speakMicBtn").addEventListener("click", startSpeakCheck);
 
   document.addEventListener("quran-lang-change", function () {
     if (QL) QL.applyLang();
@@ -553,4 +973,20 @@
   renderAll();
   if (QL) QL.applyLang();
   newQuiz("listen");
+
+  /* Test hook: live mic recognition cannot be driven headless, so the
+     compare logic and result rendering are exposed for testing. */
+  window.__QURAN_SPEAK_TEST = {
+    normalizeArabic: normalizeArabic,
+    compareWords: compareWords,
+    showResult: showResult,
+    setType: setSpeakType,
+    getState: function () {
+      return {
+        type: speakState.type, letter: speakState.letter, word: speakState.word,
+        surah: speakState.surah, ayah: speakState.ayah, ayahText: speakState.ayahText,
+        supported: !!SR, listening: speakState.listening
+      };
+    }
+  };
 })();
