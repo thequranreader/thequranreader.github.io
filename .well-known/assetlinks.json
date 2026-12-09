@@ -1,0 +1,1 @@
+[{"relation":["delegate_permission/common.handle_all_urls","delegate_permission/common.use_as_origin"],"target":{"namespace":"android_app","package_name":"io.github.thequranreader.app","sha256_cert_fingerprints":["62:27:1B:E1:D1:D7:67:84:D2:C0:4B:BE:D5:41:AA:76:DA:66:4E:F2:87:91:AB:56:59:13:C4:75:16:93:16:2F"]}}]
