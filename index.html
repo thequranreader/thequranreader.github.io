@@ -40,6 +40,9 @@
         --highlight: #fdf3d0;
         --highlight-line: #d9b64a;
         --danger: #a33327;
+        --tj-green: #177245;
+        --tj-red: #b3261e;
+        --tj-blue: #1d4ed8;
         --verse-size: 2.45rem;
         --shadow: 0 10px 30px rgba(7, 63, 44, .14);
       }
@@ -59,6 +62,9 @@
           --highlight: #3d3410;
           --highlight-line: #a8852f;
           --danger: #e08a7d;
+          --tj-green: #4ade80;
+          --tj-red: #f87171;
+          --tj-blue: #7aa5ff;
           --shadow: 0 10px 30px rgba(0, 0, 0, .5);
         }
       }
@@ -245,6 +251,49 @@
       @media (max-width: 600px) {
         .verses { padding: 20px 12px 26px; line-height: 2.5; border-radius: 12px; }
       }
+
+      /* ---------- Tajweed colours (legend of the printed Mushaf) ----------
+         Green = madd (bold), red = ghunna, blue = qalqala. */
+      .verses .tj-g { color: var(--tj-green); font-weight: 700; }
+      .verses .tj-r { color: var(--tj-red); }
+      .verses .tj-b { color: var(--tj-blue); }
+
+      /* ---------- Mushaf page style: parchment page + gold/red frame ----------
+         Like the printed Mushaf page. Applies to the reading area only. */
+      .verses.mushaf {
+        background: linear-gradient(180deg, #fbf4df, #f8f1de 60%, #f6eed6);
+        color: #1d1710;
+        border: 2px solid #a97e24;
+        outline: 1.5px solid #a33327;
+        outline-offset: -7px;
+        box-shadow: 0 0 0 1px #f8f1de, inset 0 0 0 1px rgba(169, 126, 36, .25);
+        font-family: "Amiri", serif;
+        font-weight: 700;
+      }
+      .verses.mushaf .ayah:hover { background: rgba(169, 126, 36, .16); }
+      .verses.mushaf .ayah.playing { background: #efe3bd; box-shadow: 0 0 0 2px #a97e24; }
+      .verses.mushaf .ayah.selected { background: rgba(169, 126, 36, .2); box-shadow: 0 0 0 2px #a97e24; }
+      .verses.mushaf .ayah-end { color: #a33327; }
+      .verses.mushaf .tj-g { color: #177245; }
+      .verses.mushaf .tj-r { color: #b3261e; }
+      .verses.mushaf .tj-b { color: #1d4ed8; }
+      .verses.mushaf .basmala { color: #1d1710; font-family: "Amiri", serif; font-weight: 700; }
+      .verses.mushaf .juz-surah-head .frame { background: #fbf4df; border-color: #a97e24; color: #1d1710; }
+
+      /* ---------- Reader options: legend + toggles ---------- */
+      .reader-options {
+        display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: center;
+        margin: 10px 0 12px; font-size: .82rem; line-height: 1.6;
+      }
+      .legend-chip { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-soft); white-space: nowrap; }
+      .legend-chip.g { font-weight: 700; }
+      .legend-dot { display: inline-block; width: .95em; height: .95em; border-radius: 50%; border: 1px solid var(--line); flex: 0 0 auto; }
+      .legend-dot.g { background: var(--tj-green); }
+      .legend-dot.r { background: var(--tj-red); }
+      .legend-dot.b { background: var(--tj-blue); }
+      .reader-options.mushaf .legend-dot.g { background: #177245; }
+      .reader-options.mushaf .legend-dot.r { background: #b3261e; }
+      .reader-options.mushaf .legend-dot.b { background: #1d4ed8; }
       .juz-surah-head {
         text-align: center; margin: 28px 0 10px; line-height: 1.6;
       }
@@ -468,6 +517,13 @@
           <div class="surah-title">
             <span class="frame"><h2 id="readerTitle" class="quran-font"></h2></span>
             <p class="meta" id="readerMeta"></p>
+          </div>
+          <div class="reader-options" id="readerOptions">
+            <span class="legend-chip g"><span class="legend-dot g"></span><span data-i18n="legendMadd">سبز = مد (موٹا)</span></span>
+            <span class="legend-chip"><span class="legend-dot r"></span><span data-i18n="legendGhunna">سرخ = غنہ</span></span>
+            <span class="legend-chip"><span class="legend-dot b"></span><span data-i18n="legendQalqala">نیلا = قلقلہ</span></span>
+            <button class="tool-btn" id="tajweedBtn" aria-pressed="true" data-i18n="tajweedToggle">تجوید رنگ</button>
+            <button class="tool-btn" id="mushafBtn" aria-pressed="true" data-i18n="mushafToggle">مصحف انداز</button>
           </div>
         </div>
         <div id="readerBody">
@@ -729,6 +785,90 @@
           .catch(function () { onFail(); });
       }
 
+      /* ---------- تجويد: ألوان مدّ / غنّة / قلقلة + نمط المصحف ----------
+         Data: AlQuran Cloud quran-tajweed edition, aligned ayah-by-ayah to
+         the embedded Uthmani text by the build script (see the goal notes).
+         One file per surah: assets/tajweed-N.js, calling
+         QURAN_TAJWEED_REGISTER(N, [[[text, class], ...], ...]) with class
+         1 = green (madd, bold), 2 = red (ghunna), 3 = blue (qalqala),
+         0 = plain. Files are cached by the service worker like the
+         surah text. If a file fails to load, the plain text shows.
+         Toggles persist in localStorage ("quran-tajweed", "quran-mushaf"),
+         default ON. While audio is playing we do not re-render (the
+         playing highlight would be lost); the new setting applies on the
+         next render. */
+      var tajweedCache = {};
+      var pendingTajweed = {};
+      window.QURAN_TAJWEED_REGISTER = function (num, ayahs) {
+        var cb = pendingTajweed[num];
+        if (cb) { delete pendingTajweed[num]; cb(ayahs); }
+      };
+      function loadTajweed(num, onOk) {
+        if (tajweedCache[num] !== undefined) { onOk(tajweedCache[num] || null); return; }
+        pendingTajweed[num] = function (ayahs) { tajweedCache[num] = ayahs; onOk(ayahs); };
+        var sc = document.createElement("script");
+        sc.src = "assets/tajweed-" + num + ".js";
+        sc.onload = function () { if (pendingTajweed[num]) { delete pendingTajweed[num]; tajweedCache[num] = false; onOk(null); } };
+        sc.onerror = function () { delete pendingTajweed[num]; tajweedCache[num] = false; onOk(null); };
+        document.head.appendChild(sc);
+      }
+      function tajweedOn() { try { return localStorage.getItem("quran-tajweed") !== "0"; } catch (e) { return true; } }
+      function mushafOn() { try { return localStorage.getItem("quran-mushaf") !== "0"; } catch (e) { return true; } }
+      function setTajweedOn(v) { try { localStorage.setItem("quran-tajweed", v ? "1" : "0"); } catch (e) {} }
+      function setMushafOn(v) { try { localStorage.setItem("quran-mushaf", v ? "1" : "0"); } catch (e) {} }
+      function colourAyah(surah, ayah, text) {
+        if (!tajweedOn()) return esc(text);
+        var segs = tajweedCache[surah] && tajweedCache[surah][ayah - 1];
+        if (!segs) return esc(text);
+        var out = "";
+        for (var i = 0; i < segs.length; i++) {
+          var t = segs[i][0], c = segs[i][1];
+          if (!c) out += esc(t);
+          else out += '<span class="tj-' + (c === 1 ? "g" : c === 2 ? "r" : "b") + '">' + esc(t) + "</span>";
+        }
+        return out;
+      }
+      function applyReaderStyle() {
+        var box = $("versesBox");
+        if (box) box.classList.toggle("mushaf", mushafOn());
+        var opts = $("readerOptions");
+        if (opts) opts.classList.toggle("mushaf", mushafOn());
+        var tb = $("tajweedBtn"), mb = $("mushafBtn");
+        if (tb) tb.setAttribute("aria-pressed", tajweedOn() ? "true" : "false");
+        if (mb) mb.setAttribute("aria-pressed", mushafOn() ? "true" : "false");
+      }
+      function rerenderReader() {
+        if (state.view !== "reader") return;
+        if (state.mode === "juz") renderJuzVerses();
+        else if (state.mode === "surah" && state.surah) renderVerses();
+        applyReaderStyle();
+      }
+      function ensureTajweed() {
+        applyReaderStyle();
+        if (!tajweedOn() || state.playing) return;
+        var surahs = state.mode === "juz"
+          ? state.juzFlat.map(function (x) { return x.surah; }).filter(function (v, i, a) { return a.indexOf(v) === i; })
+          : (state.surah ? [state.surah] : []);
+        var missing = surahs.filter(function (n) { return tajweedCache[n] === undefined; });
+        if (!missing.length) return;
+        var left = missing.length;
+        missing.forEach(function (n) {
+          loadTajweed(n, function () {
+            if (--left === 0 && !state.playing) rerenderReader();
+          });
+        });
+      }
+      $("tajweedBtn").addEventListener("click", function () {
+        setTajweedOn(!tajweedOn());
+        if (tajweedOn()) ensureTajweed();
+        else if (!state.playing) rerenderReader();
+        else applyReaderStyle();
+      });
+      $("mushafBtn").addEventListener("click", function () {
+        setMushafOn(!mushafOn());
+        applyReaderStyle();
+      });
+
       /* ---------- عنوان القارئ حسب اللغة ---------- */
       function setSurahHead(num) {
         var s = SURAHS[num - 1];
@@ -859,7 +999,7 @@
           }
           var ariaLbl = (QL && QL.get() === "en") ? esc(QL.surahName(item.surah, SURAHS[item.surah - 1][0])) + " Ayah " + item.ayah : "سورہ " + esc(SURAHS[item.surah - 1][0]) + " آیت نمبر " + item.ayah;
           html += '<span class="ayah" data-surah="' + item.surah + '" data-ayah="' + item.ayah + '" role="button" tabindex="0" aria-label="' + ariaLbl + '">' +
-            esc(item.text) + ' <span class="ayah-end">﴿' + toArNum(item.ayah) + "﴾</span></span> ";
+            colourAyah(item.surah, item.ayah, item.text) + ' <span class="ayah-end">﴿' + toArNum(item.ayah) + "﴾</span></span> ";
         });
         html += "</div>";
         $("readerBody").innerHTML = html;
@@ -874,6 +1014,7 @@
           var el = e.target.closest(".ayah");
           if (el) { e.preventDefault(); playFromAyahInJuz(+el.getAttribute("data-surah"), +el.getAttribute("data-ayah")); }
         });
+        ensureTajweed();
       }
       function juzIndexOf(surah, ayah) {
         for (var i = 0; i < state.juzFlat.length; i++) {
@@ -913,7 +1054,7 @@
         state.ayahs.forEach(function (text, i) {
           var n = i + 1;
           html += '<span class="ayah" data-surah="' + num + '" data-ayah="' + n + '" role="button" tabindex="0" aria-label="' + (QL && QL.get() === "en" ? "Ayah " + n : "آیت نمبر " + n) + '">' +
-            esc(text) + ' <span class="ayah-end">﴿' + toArNum(n) + "﴾</span></span> ";
+            colourAyah(num, n, text) + ' <span class="ayah-end">﴿' + toArNum(n) + "﴾</span></span> ";
         });
         html += "</div>";
         $("readerBody").innerHTML = html;
@@ -928,6 +1069,7 @@
           var el = e.target.closest(".ayah");
           if (el) { e.preventDefault(); playFromAyah(+el.getAttribute("data-ayah")); }
         });
+        ensureTajweed();
       }
 
       /* ---------- اختيار آية ---------- */
