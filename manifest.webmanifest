@@ -30,5 +30,17 @@
   "scope": ".",
   "short_name": "القرآن الكريم",
   "start_url": ".",
-  "theme_color": "#073f2c"
+  "theme_color": "#073f2c",
+  "shortcuts": [
+    {
+      "name": "Learn Quran",
+      "url": "learn.html",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
 }
