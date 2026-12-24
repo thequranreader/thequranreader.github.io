@@ -2,11 +2,12 @@
    Caches the app shell at install; caches each surah file the first
    time it is opened, so reading works offline afterwards.
    Audio from everyayah.com is NEVER cached — it always streams. */
-var CACHE = "quran-reader-v1";
+var CACHE = "quran-reader-v2";
 var SHELL = [
   "./",
   "index.html",
   "learn.html",
+  "privacy.html",
   "manifest.webmanifest",
   "icon-192.png",
   "icon-512.png",
